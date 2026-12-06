@@ -116,6 +116,67 @@ function RateCard({
   );
 }
 
+// --- THEMED CURRENCY PICKER (replaces native <select>, whose dropdown
+// highlight color is controlled by the OS/browser and can't be restyled) ---
+function CurrencyPicker({
+  label,
+  value,
+  codes,
+  isOpen,
+  onToggle,
+  onSelect,
+}: {
+  label: string;
+  value: string;
+  codes: string[];
+  isOpen: boolean;
+  onToggle: () => void;
+  onSelect: (code: string) => void;
+}) {
+  return (
+    <div className="relative flex-1 min-w-0">
+      <span className="sr-only">{label}</span>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-zinc-900/60 px-3 py-3 text-sm font-semibold text-white transition-colors cursor-pointer ${
+          isOpen ? "border-[#5b5fd8]" : "border-zinc-800 hover:border-[#5b5fd8]/50"
+        }`}
+      >
+        {value}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-zinc-400">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+
+      {isOpen && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={onToggle} />
+          <div className="absolute left-0 z-20 mt-1 max-h-56 w-full min-w-[96px] overflow-y-auto rounded-xl border border-zinc-800 bg-[#121212] py-1 shadow-xl animate-fade-in-up [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full">
+            {codes.map((code) => (
+              <div
+                key={code}
+                onClick={() => onSelect(code)}
+                className="flex cursor-pointer items-center justify-between px-4 py-2.5 text-sm text-white transition-colors hover:bg-[#5b5fd8]"
+              >
+                {code}
+                {value === code && <span className="text-xs text-white/50">✓</span>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // --- MAIN ---
 export default function RatesExplorer({ rates }: RatesExplorerProps) {
   // USD is the base, so it is always 1 even if it has no row in the table
@@ -136,6 +197,7 @@ export default function RatesExplorer({ rates }: RatesExplorerProps) {
   const [to, setTo] = useState(
     codes.includes("INR") ? "INR" : codes.find((c) => c !== "USD") ?? "USD"
   );
+  const [openPicker, setOpenPicker] = useState<"from" | "to" | null>(null);
 
   // Load saved pins (per device) after mount to avoid hydration mismatch
   useEffect(() => {
@@ -186,9 +248,6 @@ export default function RatesExplorer({ rates }: RatesExplorerProps) {
   const gridClass =
     "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6";
 
-  const selectClass =
-    "w-full appearance-none rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-3 text-sm font-semibold text-white focus:outline-none focus:border-[#5b5fd8] transition-colors cursor-pointer [&>option]:bg-[#121214]";
-
   return (
     <div className="space-y-8">
       {/* --- CONVERTER --- */}
@@ -213,12 +272,17 @@ export default function RatesExplorer({ rates }: RatesExplorerProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="rates-from" className="sr-only">From currency</label>
-            <select id="rates-from" value={from} onChange={(e) => setFrom(e.target.value)} className={selectClass}>
-              {codes.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <CurrencyPicker
+              label="From currency"
+              value={from}
+              codes={codes}
+              isOpen={openPicker === "from"}
+              onToggle={() => setOpenPicker(openPicker === "from" ? null : "from")}
+              onSelect={(c) => {
+                setFrom(c);
+                setOpenPicker(null);
+              }}
+            />
 
             <button
               type="button"
@@ -230,12 +294,17 @@ export default function RatesExplorer({ rates }: RatesExplorerProps) {
               <SwapIcon />
             </button>
 
-            <label htmlFor="rates-to" className="sr-only">To currency</label>
-            <select id="rates-to" value={to} onChange={(e) => setTo(e.target.value)} className={selectClass}>
-              {codes.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <CurrencyPicker
+              label="To currency"
+              value={to}
+              codes={codes}
+              isOpen={openPicker === "to"}
+              onToggle={() => setOpenPicker(openPicker === "to" ? null : "to")}
+              onSelect={(c) => {
+                setTo(c);
+                setOpenPicker(null);
+              }}
+            />
           </div>
         </div>
 

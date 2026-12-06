@@ -1,11 +1,26 @@
 # RenewVault
 
-RenewVault is a full-stack subscription and renewal tracking web application. It helps users keep track of recurring subscriptions, upcoming renewals, and reminders — all in one clean, responsive dashboard.
+**Never get charged by surprise again.**
+
+RenewVault is a full-stack subscription and renewal tracking web application. Scan a receipt, split costs with friends, and get reminded before every renewal — all in one clean, responsive dashboard.
 
 ## Preview : https://www.renewvault.me/
-**Entry Page**
 
-<img width="1890" height="905" alt="image" src="https://github.com/user-attachments/assets/05be13e8-d4a0-4c0f-b60e-5103441d1521" />
+**Dashboard**
+
+![Dashboard](public/screenshots/dashboard-preview.png)
+
+**Scan a receipt**
+
+![Add Renewal](public/screenshots/add-renewal-preview.png)
+
+**Calendar view**
+
+![Calendar](public/screenshots/calendar-preview.png)
+
+**Exchange rates & converter**
+
+![Rates](public/screenshots/rates-preview.png)
 
 **Sign In**
 
@@ -15,18 +30,19 @@ RenewVault is a full-stack subscription and renewal tracking web application. It
 
 ![Sign Up](public/screenshots/signup-preview.png)
 
-**Dashboard**
-
-![Dashboard](public/screenshots/dashboard-preview.png)
-
 ## Features
 
+- **Receipt auto-fill** — drop in a receipt screenshot and the service, amount, currency, and due date fill in automatically, using on-device OCR (no image is uploaded to a server for this)
+- **40+ popular services** — searchable service picker with logos and default categories (Netflix, Spotify, ChatGPT Plus, GitHub Copilot, Coursera, and more), plus a custom option for anything else
+- **Smart category handling** — case-insensitive category matching prevents duplicates like "Education" and "education" from splitting into two filters
+- **Cost splitting** — split a shared subscription with up to 10 people and see your exact per-person share on every card
+- **Multi-currency spending summary** — view monthly and yearly spend converted across currencies, with a dedicated Rates page and a quick currency converter
 - **Dashboard overview** — welcome summary, filterable and sortable list of active renewals with live per-status counts on each filter chip
-- **Multi-currency spending summary** — view monthly and yearly spend converted across INR, USD, EUR, and GBP
+- **Calendar view** — see every upcoming renewal laid out across the month
 - **Renewal cards** — status-colored indicators (active, due soon, expired) with quick actions and accessible, touch-friendly controls
+- **Smart alerts** — reminders at 1, 7, or 30 days before a renewal, via email and web push notifications
 - **Empty states** — clear guidance shown when there are no renewals yet or a search/filter returns no matches
-- **Mobile-first navigation** — dedicated top bar and bottom tab navigation for small screens, alongside a collapsible sidebar on desktop
-- **Reminders** — automated notifications for upcoming renewal dates via scheduled cron jobs
+- **Mobile-first navigation** — 5-tab bottom navigation (Dashboard, Renewals, Reminders, Rates, Settings) on small screens, alongside a collapsible sidebar on desktop
 - **Settings** — manage account and notification preferences
 - **Auth** — secure sign-in/sign-up flow
 
@@ -37,6 +53,7 @@ RenewVault is a full-stack subscription and renewal tracking web application. It
 - [React 19](https://react.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
 - [Tailwind CSS v4](https://tailwindcss.com/) with a custom CSS variable–based design token system
+- [Tesseract.js](https://github.com/naptha/tesseract.js) for on-device receipt OCR
 
 **Backend**
 - Next.js API routes (Node.js)
@@ -45,7 +62,9 @@ RenewVault is a full-stack subscription and renewal tracking web application. It
 - [Auth.js / NextAuth v5](https://authjs.dev/) with `@auth/prisma-adapter` for authentication
 - [bcryptjs](https://www.npmjs.com/package/bcryptjs) for password hashing
 - [Resend](https://resend.com/) for transactional/reminder emails
+- Web Push (PWA) for browser notifications
 - [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) for file storage
+- Frankfurter API via Vercel Cron for exchange rate syncing
 - Cron-based scheduled jobs for reminder notifications
 
 ## Project Structure
@@ -58,14 +77,17 @@ renewvault/
 │   │   ├── layout.tsx
 │   │   ├── renewals/
 │   │   ├── reminders/
+│   │   ├── rates/
 │   │   └── settings/
 │   ├── components/
 │   │   └── dashboard/
 │   ├── icon.svg
 │   └── globals.css
 ├── lib/
-│   ├── types.ts        # Shared types (frontend + backend)
+│   ├── types.ts         # Shared types (frontend + backend)
 │   ├── currency.ts      # Shared currency conversion utility
+│   ├── categories.ts    # Case-insensitive category matching/dedup
+│   ├── services.ts      # Predefined services, aliases, OCR detection
 │   ├── mock-data.ts     # Frontend-only mock data
 │   └── prisma.ts        # Backend database client
 ├── prisma/
@@ -111,6 +133,10 @@ RESEND_API_KEY=
 
 # File storage (Vercel Blob)
 BLOB_READ_WRITE_TOKEN=
+
+# Web Push (VAPID)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
 ```
 
 > Reach out to a project maintainer for actual values — never commit real credentials.
@@ -182,7 +208,9 @@ git checkout -b feature/your-feature-name
 
 ## Roadmap
 
-- [ ] Live exchange rate API integration (currently static rates)
+- [ ] `splitCount` Prisma migration (cost-splitting currently frontend-only, pending schema update)
+- [ ] Verify exchange-rate cron freshness (timestamp occasionally lags behind actual sync)
+- [ ] AI-powered receipt parsing via Gemini API (in addition to current on-device OCR)
 - [ ] Additional dashboard features (see project mind map)
 
 ## Contributors
